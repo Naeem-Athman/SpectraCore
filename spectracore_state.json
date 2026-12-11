@@ -1,0 +1,93 @@
+{
+ "trust": {
+  "04:C8:07:A3:84:EE": "Authorized"
+ },
+ "registered": {},
+ "blacklist": [],
+ "whitelist": [],
+ "categories": {
+  "mal": {
+   "enabled": true,
+   "name": "Malware and phishing",
+   "action": "BLOCKED",
+   "domains": [
+    "free-gift-claim.xyz",
+    "secure-login-verify.top",
+    "update-flashplayer.biz"
+   ]
+  },
+  "soc": {
+   "enabled": true,
+   "name": "Social media",
+   "action": "THROTTLED",
+   "domains": [
+    "instagram.com",
+    "tiktok.com",
+    "x.com"
+   ]
+  },
+  "vid": {
+   "enabled": true,
+   "name": "4K video streaming",
+   "action": "THROTTLED",
+   "domains": [
+    "4k.streamhub.tv",
+    "uhd-cdn.netflix-edge.net"
+   ]
+  },
+  "p2p": {
+   "enabled": true,
+   "name": "P2P and torrents",
+   "action": "BLOCKED",
+   "domains": [
+    "peerswarm.net",
+    "tracker.openbt.org"
+   ]
+  },
+  "gai": {
+   "enabled": false,
+   "name": "Generative AI and uncategorized",
+   "action": "BLOCKED",
+   "domains": [
+    "chat.newgenai.io",
+    "uncat-llm.app"
+   ]
+  }
+ },
+ "profiles": {
+  "Staff": {
+   "dl": 500.0,
+   "ul": 200.0,
+   "quota": 1000.0
+  },
+  "Engineering": {
+   "dl": 1000.0,
+   "ul": 500.0,
+   "quota": 2000.0
+  },
+  "Guests": {
+   "dl": 50.0,
+   "ul": 20.0,
+   "quota": 50.0
+  },
+  "IoT": {
+   "dl": 10.0,
+   "ul": 5.0,
+   "quota": 20.0
+  },
+  "04:C8:07:A3:84:EE": {
+   "dl": 103.0,
+   "ul": 114.0,
+   "quota": 285.0
+  }
+ },
+ "usage": {
+  "day": "2026-12-11",
+  "bytes": {
+   "04:C8:07:A3:84:EE": 37698526
+  }
+ },
+ "settings": {
+  "allowlist": false
+ }
+}

@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpectraCore: Hybrid LiFi and RF Control Plane</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090D16;--card:#111827;--bd:#1F2937;--cy:#06B6D4;--em:#10B981;--am:#F59E0B;--in:#6366F1;--tx:#E5E7EB;--mu:#8B96A8;--rd:#F87171;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+.mono,.m{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.app{display:flex;min-height:100vh}
+aside{width:210px;flex:none;border-right:1px solid var(--bd);padding:14px 10px;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;transition:width .15s}
+.col aside{width:58px}.col .lb,.col .brand span{display:none}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600;padding:2px 8px 16px;font-size:15px}
+.brand svg{flex:none}
+nav a{display:flex;gap:10px;align-items:center;padding:8px;border-radius:6px;color:var(--mu);text-decoration:none;margin-bottom:2px}
+nav a:hover{background:var(--card);color:var(--tx)}
+nav a.on{background:var(--card);color:var(--cy);box-shadow:inset 2px 0 var(--cy)}
+.main{flex:1;min-width:0}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(9,13,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);display:flex;gap:14px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+.top h1{font-size:15px;margin:0;font-weight:600;margin-right:auto}
+.pill{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--am);animation:pl 1.6s infinite}
+@keyframes pl{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}*{transition:none!important}}
+.split{width:90px;height:6px;border-radius:3px;background:var(--am);overflow:hidden}.split i{display:block;height:100%;background:var(--cy)}
+.ibtn{background:none;border:1px solid var(--bd);border-radius:6px;width:32px;height:32px;cursor:pointer;display:grid;place-items:center}
+#view{padding:16px;max-width:1280px}
+.g{display:grid;gap:12px;grid-template-columns:repeat(12,1fr)}.g>*{grid-column:span 12;min-width:0}
+@media(min-width:600px){.s3{grid-column:span 6}}
+@media(min-width:1000px){.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.card h2{font-size:13px;font-weight:600;margin:0 0 10px}
+.mu{color:var(--mu);font-size:12px}
+.kpi b{display:block;font-size:26px;font-weight:500;margin:4px 0 2px}
+svg{display:block;max-width:100%}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:8px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;font-size:13px}
+th{color:var(--mu);font-weight:500;font-size:12px}
+.bd{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid}
+.b-l{color:var(--cy);border-color:#0e7490}.b-r{color:var(--am);border-color:#92600a}.b-ok{color:var(--em);border-color:#0b7a55}.b-q{color:var(--in);border-color:#4547a8}.b-x{color:var(--rd);border-color:#9b3c3c}.b-u{color:var(--mu);border-color:#4b5563}
+button.b,select,input:not([type=range]){background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;min-height:32px}
+button.b{cursor:pointer;background:var(--card)}button.b:hover{border-color:var(--mu)}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+button.pr{background:var(--cy);border-color:var(--cy);color:#06222a;font-weight:600}
+button.sm{padding:2px 8px;min-height:26px;font-size:12px}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tb input{flex:1;min-width:160px}
+.bar{height:6px;border-radius:3px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;background:var(--cy)}
+.fld{display:grid;grid-template-columns:1fr 90px;gap:4px 12px;align-items:center;margin-bottom:14px}.fld label{grid-column:1/-1;font-size:12px;color:var(--mu)}
+input[type=range]{width:100%;accent-color:var(--cy)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd)}.sw:last-child{border:0}
+.tg{width:38px;height:22px;border-radius:11px;border:1px solid var(--bd);background:var(--bd);position:relative;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mu);transition:left .15s}
+.tg[aria-checked=true]{background:#0b5f6e;border-color:var(--cy)}.tg[aria-checked=true]::after{left:18px;background:var(--cy)}
+.err{color:var(--rd);font-size:12px;min-height:18px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:20px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}dialog input,dialog select{width:100%}
+.ho{font-size:12px;color:var(--mu);margin-top:8px;min-height:54px}.ho div{padding:1px 0}
+.pulse{animation:rg 1s infinite}@keyframes rg{50%{opacity:.2}}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--bd);border-radius:14px;padding:2px 4px 2px 10px;margin:0 6px 6px 0;font-size:12px}
+.chip button{background:none;border:0;color:var(--mu);cursor:pointer;font-size:14px}
+.nd{border:1px solid var(--bd);border-radius:8px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px}
+.nd b{grid-column:1/-1;font-size:13px;font-weight:500}.nd span{color:var(--mu)}
+.conn-badge{cursor:pointer;padding:3px 8px;border-radius:6px;border:1px solid var(--bd);background:var(--card);display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.conn-badge:hover{border-color:var(--cy)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside>
+ <div class="brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0" stroke="#F59E0B"/></svg><span>SpectraCore</span></div>
+ <nav id="nav"></nav>
+</aside>
+<div class="main">
+ <header class="top">
+  <button class="ibtn" id="col" aria-label="Collapse sidebar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <h1 id="ttl">Command overview</h1>
+  <button class="conn-badge" id="btn-conn" title="Configure Real-Time WebSocket Gateway"><i class="dot" id="dot-status"></i><span id="hl">Disconnected — Click to Connect</span></button>
+  <div class="pill"><span class="mono" id="lr">LiFi 0% / RF 0%</span><div class="split"><i id="lrb" style="width:0%"></i></div></div>
+  <div class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--rd)" stroke-width="2"><path d="M12 3l9 16H3z"/></svg><span class="mono" id="thr">0</span> threats blocked</div>
+ </header>
+ <main id="view"></main>
+</div>
+</div>
+
+<!-- Modal Register MAC -->
+<dialog id="dlg"><form id="rf" novalidate>
+ <h2 style="margin:0 0 4px;font-size:16px">Register MAC address</h2><p class="mu" style="margin:0">Whitelist a device on the hybrid network.</p>
+ <label for="fm">MAC address</label><input id="fm" class="mono" placeholder="3C:22:FB:10:A4:7E" autocomplete="off">
+ <label for="fa">Device alias</label><input id="fa" autocomplete="off">
+ <label for="fp">Spectrum policy</label><select id="fp"><option>LiFi Priority</option><option>LiFi Only</option><option>RF Fallback Allowed</option></select>
+ <label for="fg">User group</label><select id="fg"><option>Staff</option><option>Engineering</option><option>Guests</option><option>IoT</option></select>
+ <p class="err" id="fe" role="alert"></p>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="b" id="fc">Cancel</button><button class="b pr" type="submit">Register device</button></div>
+</form></dialog>
+
+<!-- Modal Real-Time Network Connection Config -->
+<dialog id="dlg-conn"><form id="cf" novalidate>
+ <h2 style="margin:0 0 4px;font-size:16px">Real-Time Gateway Connection</h2>
+ <p class="mu" style="margin:0">Connect to the live Python WebSocket agent (<span class="mono">spectracore_agent.py</span>) to stream real network telemetry and enforce policies.</p>
+ <label for="ws-url">WebSocket Gateway URL</label>
+ <input id="ws-url" class="mono" placeholder="ws://localhost:8080" value="ws://localhost:8080">
+ <label for="probe-url">Local Gateway HTTP Probe Target (Optional)</label>
+ <input id="probe-url" class="mono" placeholder="http://192.168.1.1" value="">
+ <div class="nd" style="margin-top:12px;background:var(--bg)">
+  <b>Browser Local Telemetry</b>
+  <span>Client Local IP</span><span class="m" id="st-ip">Detecting...</span>
+  <span>Connection Type</span><span class="m" id="st-type">-</span>
+  <span>Measured RTT</span><span class="m" id="st-rtt">-</span>
+  <span>Downlink Cap</span><span class="m" id="st-dl">-</span>
+ </div>
+ <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:14px">
+  <button type="button" class="b" id="btn-reset-data" style="color:var(--rd);border-color:#9b3c3c">Clear Local Cache</button>
+  <div style="display:flex;gap:8px">
+   <button type="button" class="b" id="cc">Close</button>
+   <button type="button" class="b" id="btn-scan-now">Probe Client</button>
+   <button class="b pr" type="submit">Connect Gateway</button>
+  </div>
+ </div>
+</form></dialog>
+
+<script>
+(function(){
+var $=function(s,r){return(r||document).querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var fx=function(v,d){return typeof v==="number"&&isFinite(v)?v.toFixed(d):"n/a"};
+var avg=function(a,k){var v=a.map(function(x){return x[k]}).filter(function(n){return typeof n==="number"&&isFinite(n)});return v.length?v.reduce(function(t,n){return t+n},0)/v.length:null};
+var fmtT=function(g){return g>=1?g.toFixed(2)+" Gbps":(g*1000).toFixed(1)+" Mbps"};
+var ts=function(){return new Date().toLocaleTimeString([],{hour12:false})};
+
+var AP=[{id:"L1",n:"LiFi-A1",t:"l",x:60},{id:"L2",n:"LiFi-A2",t:"l",x:170},{id:"L3",n:"LiFi-A3",t:"l",x:280},{id:"R1",n:"RF 5 GHz",t:"r5",x:400},{id:"R2",n:"RF 2.4 GHz",t:"r24",x:510},{id:"U1",n:"Unclassified",t:"u",x:620}];
+var col=function(a){return a.t==="l"?"var(--cy)":a.t==="r5"?"var(--in)":a.t==="u"?"var(--mu)":"var(--am)"};
+var apOf=function(id){return AP.filter(function(a){return a.id===id})[0]||AP[0]};
+var LF="LiFi Optical",RF="Legacy RF";
+
+var DEFAULT_P={Staff:{dl:500,ul:200,q:1000,u:0,pr:"Mission Critical"},Engineering:{dl:1000,ul:500,q:2000,u:0,pr:"Mission Critical"},Guests:{dl:50,ul:20,q:50,u:0,pr:"Throttled"},IoT:{dl:10,ul:5,q:20,u:0,pr:"Standard"}};
+var DEFAULT_CAT={mal:{n:"Malware and phishing",d:["secure-login-verify.top","free-gift-claim.xyz","update-flashplayer.biz"],a:"BLOCKED",on:true},
+soc:{n:"Social media",d:["tiktok.com","instagram.com","x.com"],a:"THROTTLED",on:false},
+vid:{n:"4K video streaming",d:["4k.streamhub.tv","uhd-cdn.netflix-edge.net"],a:"THROTTLED",on:true},
+p2p:{n:"P2P and torrents",d:["tracker.openbt.org","peerswarm.net"],a:"BLOCKED",on:true},
+gai:{n:"Generative AI and uncategorized",d:["chat.newgenai.io","uncat-llm.app"],a:"BLOCKED",on:false}};
+
+var STORE_KEY = "spectracore_realtime_v1";
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      wsUrl: wsUrl,
+      P: P,
+      CAT: CAT,
+      black: black,
+      white: white,
+      S: S
+    }));
+  } catch (e) {}
+}
+
+var saved = loadState();
+var D = [];
+var P = (saved && saved.P) ? saved.P : JSON.parse(JSON.stringify(DEFAULT_P));
+var CAT = (saved && saved.CAT) ? saved.CAT : JSON.parse(JSON.stringify(DEFAULT_CAT));
+var black = (saved && Array.isArray(saved.black)) ? saved.black : [];
+var white = (saved && Array.isArray(saved.white)) ? saved.white : [];
+var S = (saved && saved.S) ? saved.S : {thr:25,steer:true,allow:false};
+
+var feed=[],HO=[],SER=[],blocked=0;
+for(var i=0;i<60;i++) SER.push({l:0,r:0,w:0});
+var T="Staff",cur="overview";
+var LN=[];
+var RN=[];
+var IC={overview:"M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z",registry:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",traffic:"M3 12h4l3-8 4 16 3-8h4",moderation:"M3 4h18l-7 8v7l-4 2v-9z",spectrum:"M2 12c3-8 5-8 8 0s5 8 8 0 3-4 4-4"};
+var NAV={overview:"Command overview",registry:"Device registry",traffic:"Traffic engineering",moderation:"Content moderation",spectrum:"Spectrum health"};
+
+$("#nav").innerHTML=Object.keys(NAV).map(function(k){return'<a href="#'+k+'" data-v="'+k+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none"><path d="'+IC[k]+'"/></svg><span class="lb">'+NAV[k]+"</span></a>"}).join("");
+$("#col").onclick=function(){$("#app").classList.toggle("col")};
+if(innerWidth<800)$("#app").classList.add("col");
+
+var ws = null, wsUrl = (saved && saved.wsUrl) ? saved.wsUrl : "ws://localhost:8080", retryT = null, enforcing = false;
+var isLiveGateway = false;
+var localClient = { ip: "127.0.0.1", ipLabel: "Detecting...", rtt: 0, downlink: 0, type: "unknown" };
+
+function detectLocalIP() {
+  var resolved = false;
+  var fallbackTimer = setTimeout(function() {
+    if (!resolved) {
+      localClient.ip = "127.0.0.1";
+      localClient.ipLabel = "Hidden by Browser (mDNS)";
+      if ($("#st-ip")) $("#st-ip").textContent = localClient.ipLabel;
+    }
+  }, 3000);
+
+  try {
+    var pc = new RTCPeerConnection({ iceServers: [] });
+    pc.createDataChannel("");
+    pc.createOffer().then(function(offer) { return pc.setLocalDescription(offer); });
+    pc.onicecandidate = function(ice) {
+      if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+      var match = ice.candidate.candidate.match(/([0-9]{1,3}(\.[0-9]{1,3}){3})/);
+      if (match && match[1]) {
+        resolved = true;
+        clearTimeout(fallbackTimer);
+        localClient.ip = match[1];
+        localClient.ipLabel = match[1];
+        if ($("#st-ip")) $("#st-ip").textContent = localClient.ipLabel;
+        pc.onicecandidate = null;
+        try { pc.close(); } catch(e){}
+      }
+    };
+  } catch (e) {
+    resolved = true;
+    clearTimeout(fallbackTimer);
+    localClient.ipLabel = "Protected by Browser";
+    if ($("#st-ip")) $("#st-ip").textContent = localClient.ipLabel;
+  }
+}
+
+function sampleBrowserNetwork() {
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn) {
+    localClient.rtt = conn.rtt || 0;
+    localClient.downlink = conn.downlink || 0;
+    localClient.type = conn.effectiveType || conn.type || "ethernet/wifi";
+    if ($("#st-type")) $("#st-type").textContent = localClient.type.toUpperCase();
+    if ($("#st-rtt")) $("#st-rtt").textContent = localClient.rtt + " ms";
+    if ($("#st-dl")) $("#st-dl").textContent = localClient.downlink + " Mbps";
+  }
+
+  var probeUrl = $("#probe-url") ? $("#probe-url").value.trim() : "";
+  if (probeUrl) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 2000);
+    var t0 = performance.now();
+    fetch(probeUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal })
+      .then(function() {
+        clearTimeout(timer);
+        var rtt = +(performance.now() - t0).toFixed(1);
+        localClient.rtt = rtt;
+        if ($("#st-rtt")) $("#st-rtt").textContent = rtt + " ms (Live HTTP Probe)";
+      })
+      .catch(function() {
+        clearTimeout(timer);
+        if ($("#st-rtt")) $("#st-rtt").textContent = (localClient.rtt || "-") + " ms (Probe Unreachable)";
+      });
+  }
+}
+
+function resetLiveState() {
+  D = [];
+  LN = [];
+  RN = [];
+  blocked = 0;
+  enforcing = false;
+  SER = [];
+  for (var i = 0; i < 60; i++) SER.push({ l: 0, r: 0, w: 0 });
+}
+
+function connectGateway(url) {
+  wsUrl = url;
+  saveState();
+  clearTimeout(retryT);
+  if (ws) { var old = ws; ws = null; try { old.close(); } catch(e){} }
+  $("#hl").textContent = "Connecting Gateway...";
+  $("#dot-status").style.background = "var(--am)";
+  var sock;
+  try { sock = new WebSocket(url); } catch (e) {
+    $("#hl").textContent = "Invalid Gateway URL";
+    $("#dot-status").style.background = "var(--rd)";
+    return;
+  }
+  ws = sock;
+  sock.onopen = function() {
+    if (ws !== sock) return;
+    isLiveGateway = true;
+    resetLiveState();
+    $("#hl").textContent = "Live Gateway Connected";
+    $("#dot-status").style.background = "var(--em)";
+    HO.unshift(ts() + "  Connected to gateway: " + url.replace(/token=[^&]*/, "token=***"));
+    HO = HO.slice(0, 6);
+    sendCmd({ action: "SYNC_POLICY", profiles: P, categories: CAT, black: black, white: white, allowlist: !!S.allow });
+    paint();
+  };
+  sock.onmessage = function(ev) {
+    if (ws !== sock) return;
+    try {
+      var msg = JSON.parse(ev.data);
+      if (msg.type === "TELEMETRY") {
+        if (Array.isArray(msg.devices)) D = msg.devices;
+        if (typeof msg.allowlist === "boolean") S.allow = msg.allowlist;
+        if (msg.throughput) {
+          SER.push({ l: +msg.throughput.l || 0, r: +msg.throughput.r || 0, w: +msg.throughput.w || 0 });
+          SER.shift();
+        }
+        if (typeof msg.blocked === "number") blocked = msg.blocked;
+        if (msg.usage) Object.keys(msg.usage).forEach(function(k) { if (P[k]) P[k].u = msg.usage[k]; });
+        enforcing = !!msg.enforcing;
+        $("#hl").textContent = enforcing ? "Live Gateway: Enforcing" : "Live Gateway: Observing";
+        LN = Array.isArray(msg.lifiNodes) ? msg.lifiNodes : [];
+        RN = Array.isArray(msg.rfNodes) ? msg.rfNodes : [];
+        paint();
+      } else if (msg.type === "ACK") {
+        if (msg.action !== "SYNC_POLICY" || !msg.ok) {
+          HO.unshift(ts() + "  " + msg.action + (!msg.ok ? " rejected: " + msg.note : msg.enforced ? " applied by gateway" : " recorded (" + msg.note + ")"));
+          HO = HO.slice(0, 6);
+          paint();
+        }
+      } else if (msg.type === "AUDIT_LOG" && msg.entry) {
+        feed.unshift(msg.entry);
+        feed = feed.slice(0, 100);
+        blocked++;
+        paint();
+      }
+    } catch (err) {}
+  };
+  sock.onclose = function() {
+    if (ws !== sock) return;
+    if (isLiveGateway) {
+      HO.unshift(ts() + "  Gateway disconnected. Retrying in 3 s...");
+      HO = HO.slice(0, 6);
+    }
+    isLiveGateway = false;
+    resetLiveState();
+    $("#hl").textContent = "Disconnected — Retrying...";
+    $("#dot-status").style.background = "var(--rd)";
+    retryT = setTimeout(function() { if (wsUrl) connectGateway(wsUrl); }, 3000);
+    paint();
+  };
+}
+
+function sendCmd(payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(payload));
+  }
+}
+
+function active(){return D.filter(function(d){return d.trust==="Authorized"}).length}
+
+function curve(p){var d="M"+p[0][0]+","+p[0][1];for(var i=1;i<p.length;i++){d+="Q"+p[i-1][0]+","+p[i-1][1]+" "+(p[i-1][0]+p[i][0])/2+","+(p[i-1][1]+p[i][1])/2}return d+"L"+p[p.length-1][0]+","+p[p.length-1][1]}
+function drawArea(){
+  var el=$("#ch1");if(!el)return;
+  var W=600,H=190,mx=Math.max(0.001,Math.max.apply(null,SER.map(function(v){return Math.max(v.l,v.r,v.w||0)}))*1.2),g="";
+  [1,2,3].forEach(function(k){g+='<line x1="0" x2="'+W+'" y1="'+k*H/4+'" y2="'+k*H/4+'" stroke="#1F2937" vector-effect="non-scaling-stroke"/>'});
+  [["l","var(--cy)","gl"],["r","var(--am)","gr"],["w","var(--mu)","gw"]].forEach(function(s){
+    var p=SER.map(function(v,i){return[(i*W/59).toFixed(1),(H-Math.min(v[s[0]]||0,mx)/mx*H).toFixed(1)]}),c=curve(p);
+    g+='<path d="'+c+"L"+W+","+H+"L0,"+H+'Z" fill="url(#'+s[2]+')"/><path d="'+c+'" fill="none" stroke="'+s[1]+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+  });
+  el.innerHTML='<defs><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06B6D4" stop-opacity=".35"/><stop offset="1" stop-color="#06B6D4" stop-opacity="0"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B96A8" stop-opacity=".25"/><stop offset="1" stop-color="#8B96A8" stop-opacity="0"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59E0B" stop-opacity=".3"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></linearGradient></defs>'+g
+}
+function topo(){
+  var el=$("#topo");if(!el)return;
+  var vis=D.filter(function(d){return d.trust==="Authorized"}),pos={},s="";
+  AP.forEach(function(a){
+    var c=vis.filter(function(d){return d.ap===a.id});
+    c.forEach(function(d,i){pos[d.mac]=[a.x+(i-(c.length-1)/2)*52,252]});
+    s+='<line x1="350" y1="56" x2="'+a.x+'" y2="116" stroke="'+col(a)+'" stroke-opacity=".5"/>'
+  });
+  vis.forEach(function(d){
+    var a=apOf(d.ap),p=pos[d.mac],h=Date.now()-d.ho<7000;if(!p)return;
+    s+='<line x1="'+a.x+'" y1="150" x2="'+p[0]+'" y2="'+(p[1]-12)+'" stroke="'+col(a)+'" stroke-width="'+(a.t==="l"?2:1.5)+'" stroke-dasharray="'+(a.t==="l"?"0":"4 3")+'"/>'+
+    '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="11" fill="#090D16" stroke="'+col(a)+'" stroke-width="2"'+(h?' class="pulse"':"")+"><title>"+esc(d.name)+" on "+a.n+"</title></circle>"+
+    (h?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="17" fill="none" stroke="var(--am)" class="pulse"/>':"")+
+    '<text x="'+p[0]+'" y="'+(p[1]+27)+'" fill="#8B96A8" font-size="9.5" text-anchor="middle">'+esc(d.name.slice(0,10))+"</text>"
+  });
+  AP.forEach(function(a){s+='<rect x="'+(a.x-46)+'" y="116" width="92" height="34" rx="7" fill="#111827" stroke="'+col(a)+'"/><text x="'+a.x+'" y="137" fill="#E5E7EB" font-size="11" text-anchor="middle">'+a.n+"</text>"});
+  s+='<rect x="290" y="22" width="120" height="34" rx="7" fill="#111827" stroke="#10B981"/><text x="350" y="43" fill="#E5E7EB" font-size="11.5" text-anchor="middle">Core gateway</text>';
+  el.innerHTML=s;
+  $("#ho").innerHTML=HO.length?HO.map(function(h){return"<div>"+esc(h)+"</div>"}).join(""):"<div>"+(isLiveGateway?"Awaiting real-time events from gateway...":"Connect to spectracore_agent.py to stream live topology.")+"</div>"
+}
+function triggerManualHandover(){
+  if(!isLiveGateway)return;
+  var c=D.filter(function(d){return d.trust==="Authorized"&&d.registered!==null});
+  if(!c.length){HO.unshift(ts()+"  No external client devices available for steering.");HO=HO.slice(0,6);paint();return;}
+  var d=c[0];
+  var targetMed=d.med===LF?RF:LF;
+  var targetAp=targetMed===LF?"L1":"R1";
+  sendCmd({action:"HANDOVER",mac:d.mac,targetAp:targetAp,medium:targetMed});
+  HO.unshift(ts()+"  Sent HANDOVER request for "+d.name+" ("+d.mac+") -> "+targetMed);
+  HO=HO.slice(0,6);
+  paint();
+}
+var badge=function(t){return'<span class="bd '+({"Authorized":"b-ok","Quarantined":"b-q","Blocked":"b-x"}[t]||(t===LF?"b-l":t===RF?"b-r":"b-u"))+'">'+t+"</span>"};
+
+var V={};
+V.overview={
+  build:function(){return'<div class="g">'+[["k1","Aggregate throughput"],["k2","Active / Discovered devices"],["k3","LiFi traffic offload ratio"],["k4","Blocked policy violations"]].map(function(k){return'<div class="card kpi s3"><span class="mu">'+k[1]+'</span><b class="mono" id="'+k[0]+'">-</b></div>'}).join("")+
+  '<div class="card s8"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2>Live network topology</h2><button class="b sm" id="hob">Send handover command</button></div><svg viewBox="0 0 700 290" id="topo" role="img" aria-label="Topology map"></svg><div class="ho" id="ho"></div></div>'+
+  '<div class="card s4"><h2>Gateway RTT &amp; Link Latency</h2><svg viewBox="0 0 300 170" id="ch2"></svg><div class="mu" style="margin-top:6px"><span style="color:var(--cy)">LiFi</span> avg <span id="lf-med">n/a</span>, <span style="color:var(--am)">RF</span> avg <span id="rf-med">n/a</span></div></div>'+
+  '<div class="card s12" style="grid-column:span 12"><h2>Real-time throughput, last 60 samples</h2><svg viewBox="0 0 600 190" preserveAspectRatio="none" id="ch1" style="width:100%;height:200px"></svg><div class="mu" style="margin-top:6px"><span style="color:var(--cy)">LiFi optical</span>, <span style="color:var(--am)">legacy RF</span>, and <span style="color:var(--mu)">wired/unclassified</span> (<span id="scl">auto scale</span>)</div></div></div>'},
+  init:function(){$("#hob").onclick=triggerManualHandover},
+  live:function(){
+    if(!$("#k1"))return;
+    var hb=$("#hob");if(hb){hb.disabled=!isLiveGateway;hb.title=isLiveGateway?"Send HANDOVER command to gateway":"Connect to gateway first";}
+    var l=SER[59].l,r=SER[59].r,w=SER[59].w||0;
+    $("#k1").textContent=isLiveGateway?fmtT(l+r+w):"Offline";
+    $("#k2").textContent=isLiveGateway?(active()+" / "+D.length):"0 / 0";
+    $("#k3").textContent=isLiveGateway?(Math.round(l/((l+r)||1)*100)+"%"):"0%";
+    $("#k4").textContent=blocked.toLocaleString();
+    var rfAvg=avg(RN,"lat"),lfAvg=avg(LN,"lat");
+    if($("#rf-med")) $("#rf-med").textContent=rfAvg!=null?rfAvg.toFixed(1)+" ms":"n/a";
+    if($("#lf-med")) $("#lf-med").textContent=lfAvg!=null?lfAvg.toFixed(2)+" ms":"n/a";
+    drawArea();
+    if($("#ch2")){
+      if(!isLiveGateway){
+        $("#ch2").innerHTML='<text x="150" y="85" fill="#8B96A8" font-size="11" text-anchor="middle">Gateway offline</text>';
+      } else if(rfAvg!=null || lfAvg!=null){
+        var rVal=rfAvg||0,lVal=lfAvg||0,maxL=Math.max(10,rVal,lVal)*1.2;
+        var lH=Math.round((lVal/maxL)*110),rH=Math.round((rVal/maxL)*110);
+        $("#ch2").innerHTML='<rect x="75" y="'+(130-lH)+'" width="44" height="'+lH+'" rx="3" fill="var(--cy)"/><text x="97" y="148" fill="#8B96A8" font-size="11" text-anchor="middle">LiFi ('+(lfAvg!=null?lfAvg.toFixed(1)+"ms":"n/a")+')</text>'+
+        '<rect x="180" y="'+(130-rH)+'" width="44" height="'+rH+'" rx="3" fill="var(--am)"/><text x="202" y="148" fill="#8B96A8" font-size="11" text-anchor="middle">RF ('+(rfAvg!=null?rfAvg.toFixed(1)+"ms":"n/a")+')</text>';
+      } else {
+        $("#ch2").innerHTML='<text x="150" y="85" fill="#8B96A8" font-size="11" text-anchor="middle">No active wireless link latency reported</text>';
+      }
+    }
+    topo();
+  }
+};
+
+function rows(){
+  var qEl=$("#q");if(!qEl)return;
+  var ab=$("#alw");if(ab){ab.textContent="Block unregistered: "+(S.allow?"ON":"OFF");ab.disabled=!isLiveGateway;ab.title=isLiveGateway?"When ON, only registered or manually authorized devices get internet":"Connect a gateway to use this";}
+  var rb=$("#reg");if(rb){rb.disabled=!isLiveGateway;rb.title=isLiveGateway?"Register a new MAC address":"Connect a gateway to register devices";}
+  var q=qEl.value.toLowerCase(),m=$("#fm2").value,t=$("#ft").value;
+  var L=D.filter(function(d){return(!m||d.med===m)&&(!t||d.trust===t)&&(d.name+d.mac+d.ip).toLowerCase().indexOf(q)>-1});
+  $("#tb").innerHTML=L.length?L.map(function(d){
+    var rateTxt=(typeof d.dlMbps==="number"||typeof d.ulMbps==="number")?'<span class="mu mono" style="margin-left:6px">('+fx(d.dlMbps||0,1)+'/'+fx(d.ulMbps||0,1)+' Mbps)</span>':"";
+    var a=d.trust==="Authorized"?'<button class="b sm" data-a="Quarantined" data-m="'+esc(d.mac)+'">Quarantine</button> ':'<button class="b sm" data-a="Authorized" data-m="'+esc(d.mac)+'">Authorize</button> ';
+    if(d.trust!=="Blocked")a+='<button class="b sm" data-a="Blocked" data-m="'+esc(d.mac)+'">Block</button> ';
+    if(d.registered===true)a+='<button class="b sm" data-a="UNREG" data-m="'+esc(d.mac)+'">Unregister</button>';
+    else if(d.registered===false)a+='<button class="b sm" data-a="REG" data-m="'+esc(d.mac)+'">Register</button>';
+    if(d.registered===null)a='<span class="mu">Host machine</span>';
+    return"<tr><td>"+esc(d.name)+(d.registered===true?' <span class="mu">(registered)</span>':"")+rateTxt+'</td><td class="m">'+esc(d.mac)+'</td><td class="m">'+esc(d.ip)+"</td><td title=\""+esc(d.medSrc?"classified by: "+d.medSrc:"")+"\">"+badge(d.med)+(d.medSrc==="default"?" ?":"")+'</td><td class="m">'+d.vlan+"</td><td>"+badge(d.trust)+"</td><td>"+a+"</td></tr>"
+  }).join(""):'<tr><td colspan="7" class="mu">'+(isLiveGateway?"No devices match the current filter.":"Gateway offline. Click the connection badge at top-right to connect to ws://localhost:8080.")+"</td></tr>";
+  $("#cnt").textContent=L.length+" of "+D.length+" devices, "+active()+" authorized"
+}
+V.registry={
+  build:function(){return'<div class="card"><div class="tb"><input id="q" type="search" placeholder="Search name, MAC or IP" aria-label="Search devices"><select id="fm2" aria-label="Medium"><option value="">All media</option><option>'+LF+"</option><option>"+RF+'</option><option>Unclassified</option></select><select id="ft" aria-label="Trust status"><option value="">All statuses</option><option>Authorized</option><option>Quarantined</option><option>Blocked</option></select><button class="b pr" id="reg">Register MAC address</button><button class="b" id="alw" type="button"></button></div><p class="mu" id="cnt"></p><div class="sc"><table><thead><tr><th>Device</th><th>MAC address</th><th>IP</th><th>Medium</th><th>VLAN</th><th>Trust</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div></div>'},
+  init:function(){
+    ["#q","#fm2","#ft"].forEach(function(s){$(s).oninput=rows});
+    $("#alw").onclick=function(){
+      if(!isLiveGateway)return;
+      if(!S.allow&&!confirm("Devices that are not registered or manually authorized will lose internet access. Turn on?"))return;
+      S.allow=!S.allow;saveState();sendCmd({action:"SET_ALLOWLIST",enabled:S.allow});rows()
+    };
+    $("#reg").onclick=function(){if(!isLiveGateway)return;$("#fe").textContent="";$("#rf").reset();$("#dlg").showModal()};
+    $("#tb").onclick=function(e){
+      var b=e.target.closest("button");if(!b||!isLiveGateway)return;
+      if(b.dataset.a==="REG"||b.dataset.a==="UNREG"){
+        var dv=D.filter(function(x){return x.mac===b.dataset.m})[0];if(!dv)return;
+        sendCmd(b.dataset.a==="REG"?{action:"REGISTER_DEVICE",device:{name:dv.name,mac:dv.mac,med:dv.med,pol:dv.pol,grp:dv.grp,vlan:dv.vlan}}:{action:"UNREGISTER_DEVICE",mac:dv.mac});return;
+      }
+      D.forEach(function(d){
+        if(d.mac===b.dataset.m){
+          d.trust=b.dataset.a;
+          sendCmd({action:"SET_TRUST",mac:d.mac,ip:d.ip,status:d.trust});
+        }
+      });
+      saveState();
+      paint()
+    };rows()
+  },
+  live:function(){}
+};
+
+function cur_(){return P[T]||(P[T]={dl:100,ul:50,q:100,u:0,pr:"Standard"})}
+function tgt(){
+  var cEl=$("#cons");if(!cEl)return;
+  var p=cur_(),m=D.filter(function(d){return d.mac===T})[0],c=m?1:D.filter(function(d){return d.grp===T}).length;
+  cEl.style.width=Math.min(100,p.u/p.q*100)+"%";
+  $("#consT").textContent=p.u.toFixed(2)+" of "+p.q+" GB used ("+Math.round(p.u/p.q*100)+"%)";
+  $("#cover").textContent=c+(c===1?" device":" devices")+" covered"
+}
+V.traffic={
+  build:function(){var p=cur_();
+  var fl=function(id,l,max,v){return'<div class="fld"><label for="'+id+'n">'+l+'</label><input type="range" id="'+id+'r" min="1" max="'+max+'" value="'+v+'" aria-label="'+l+' slider"><input type="number" id="'+id+'n" class="mono" min="1" max="'+max+'" value="'+v+'"></div>'};
+  return'<div class="g"><div class="card s6"><h2>Bandwidth profile</h2><div class="fld" style="grid-template-columns:1fr"><label for="tg">Applies to</label><select id="tg"><optgroup label="User groups">'+Object.keys(P).filter(function(k){return k.indexOf(":")<0&&D.every(function(d){return d.mac!==k})}).map(function(k){return"<option"+(k===T?" selected":"")+">"+k+"</option>"}).join("")+'</optgroup><optgroup label="Devices">'+D.map(function(d){return'<option value="'+d.mac+'"'+(d.mac===T?" selected":"")+">"+esc(d.name)+" ("+d.mac+")</option>"}).join("")+"</optgroup></select></div>"+
+  fl("dl","Download cap (Mbps)",1000,p.dl)+fl("ul","Upload cap (Mbps)",1000,p.ul)+fl("qt","Data capacity quota (GB)",2000,p.q)+
+  '<div class="fld" style="grid-template-columns:1fr"><label for="pr">Traffic priority</label><select id="pr">'+["Mission Critical","Standard","Throttled"].map(function(o){return"<option"+(o===p.pr?" selected":"")+">"+o+"</option>"}).join("")+'</select></div>'+
+  '<div class="bar"><i id="cons"></i></div><div class="mu" style="margin-top:6px"><span id="consT"></span>, <span id="cover"></span></div><p class="mu mono" id="app2"></p></div>'+
+  '<div class="card s6"><h2>Spectrum steering</h2><div class="sw"><div>Automatic handover<div class="mu">Steer high-bandwidth streams to LiFi when optical SNR is above the threshold.</div></div><button class="tg" id="st" role="switch" aria-checked="'+S.steer+'" aria-label="Automatic handover"></button></div>'+
+  '<div class="fld" style="margin-top:14px"><label for="snr">Steer to LiFi when SNR is above (dB)</label><input type="range" id="snrr" min="10" max="40" value="'+S.thr+'" aria-label="SNR slider"><input type="number" id="snr" class="mono" min="10" max="40" value="'+S.thr+'"></div><p class="mu" id="stx"></p>'+
+  '<h2 style="margin-top:16px">All profiles</h2><div class="sc"><table style="min-width:420px"><thead><tr><th>Target</th><th>Down</th><th>Up</th><th>Quota</th><th>Priority</th></tr></thead><tbody id="pt"></tbody></table></div></div></div>'},
+  init:function(){
+    var ap=function(){
+      $("#app2").textContent="Applied "+ts();
+      var p=cur_();
+      saveState();
+      sendCmd({action:"SET_BANDWIDTH",target:T,dl:p.dl,ul:p.ul,quota:p.q,priority:p.pr});
+    };
+    var pair=function(id,key){var r=$("#"+id+"r"),nn=$("#"+id+"n");function set(v){v=Math.max(1,Math.min(+nn.max,Math.round(+v)||1));r.value=nn.value=v;cur_()[key]=v;tgt();pt();ap()}r.oninput=function(){set(r.value)};nn.onchange=function(){set(nn.value)}};
+    pair("dl","dl");pair("ul","ul");pair("qt","q");
+    $("#tg").onchange=function(){T=this.value;cur_();render()};
+    $("#pr").onchange=function(){cur_().pr=this.value;pt();ap()};
+    var stx=function(){$("#stx").textContent=S.steer?"Streams move to LiFi above "+S.thr+" dB. Devices fall back to RF below "+(S.thr-8)+" dB to avoid flapping.":"Steering is off. Devices stay on the medium they joined."};
+    $("#st").onclick=function(){
+      S.steer=!S.steer;this.setAttribute("aria-checked",S.steer);stx();
+      saveState();
+      sendCmd({action:"SET_STEERING",enabled:S.steer,snrThreshold:S.thr});
+    };
+    var sr=$("#snrr"),sn=$("#snr");
+    var commitSnr=function(val){
+      S.thr=Math.max(10,Math.min(40,+val||25));sn.value=sr.value=S.thr;stx();
+      saveState();
+      sendCmd({action:"SET_STEERING",enabled:S.steer,snrThreshold:S.thr});
+    };
+    sr.oninput=function(){S.thr=sn.value=+sr.value;stx()};
+    sr.onchange=function(){commitSnr(sr.value)};
+    sn.onchange=function(){commitSnr(sn.value)};
+    stx();tgt();pt();$("#app2").textContent="Ready "+ts()
+  },
+  live:function(){tgt();pt()}
+};
+function pt(){
+  var el=$("#pt");if(!el)return;
+  var h="";Object.keys(P).forEach(function(k){var p=P[k],d=D.filter(function(x){return x.mac===k})[0];h+='<tr style="cursor:pointer" data-t="'+k+'"><td>'+esc(d?d.name:k)+(k===T?" (selected)":"")+'</td><td class="m">'+p.dl+'</td><td class="m">'+p.ul+'</td><td><div class="bar" style="width:70px"><i style="width:'+Math.min(100,p.u/p.q*100)+'%;background:'+(p.u/p.q>.85?"var(--am)":"var(--cy)")+'"></i></div></td><td>'+p.pr+"</td></tr>"});
+  el.innerHTML=h;el.onclick=function(e){var r=e.target.closest("tr");if(r){T=r.dataset.t;render()}}
+}
+
+function sw(){var el=$("#cats");if(el)el.innerHTML=Object.keys(CAT).map(function(k){var c=CAT[k];return'<div class="sw"><div>'+c.n+'<div class="mu">'+c.a.toLowerCase()+" when on</div></div>"+'<button class="tg" role="switch" aria-checked="'+c.on+'" data-c="'+k+'" aria-label="'+c.n+'"></button></div>'}).join("")}
+function dl(){var el=$("#dom");if(el)el.innerHTML=black.map(function(d,i){return'<span class="chip m" style="color:var(--rd)">'+esc(d)+'<button data-b="'+i+'" aria-label="Remove '+esc(d)+'">x</button></span>'}).join("")+white.map(function(d,i){return'<span class="chip m" style="color:var(--em)">'+esc(d)+'<button data-w="'+i+'" aria-label="Remove '+esc(d)+'">x</button></span>'}).join("")||'<span class="mu">No custom domains.</span>'}
+function fd(){var el=$("#fb");if(el)el.innerHTML=feed.length?feed.map(function(f){return'<tr><td class="m">'+esc(f.t)+'</td><td class="m">'+esc(f.mac)+'</td><td class="m">'+esc(f.dom)+"</td><td>"+badge(f.med)+"</td><td>"+esc(f.rule)+'</td><td><span class="bd '+(f.act==="BLOCKED"?"b-x":"b-r")+'">'+esc(f.act)+"</span></td></tr>"}).join(""):'<tr><td colspan="6" class="mu">'+(isLiveGateway?"No policy violations intercepted yet.":"Gateway offline. Connect to stream live DNS/SNI audit events.")+"</td></tr>"}
+V.moderation={
+  build:function(){return'<div class="g"><div class="card s4"><h2>Category policies</h2><div id="cats"></div></div><div class="card s8"><h2>Live moderation audit feed</h2><div class="sc" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Time</th><th>Source MAC</th><th>Domain</th><th>Medium</th><th>Rule</th><th>Action</th></tr></thead><tbody id="fb"></tbody></table></div></div>'+
+  '<div class="card s12" style="grid-column:span 12"><h2>Custom domains</h2><div class="tb"><input id="dm" class="m" placeholder="example.com" aria-label="Domain"><select id="dt" aria-label="List"><option value="b">Blacklist</option><option value="w">Whitelist</option></select><button class="b pr" id="da">Add domain</button></div><p class="err" id="de" role="alert"></p><div id="dom"></div></div></div>'},
+  init:function(){
+    sw();dl();fd();
+    $("#cats").onclick=function(e){
+      var b=e.target.closest("button");
+      if(b){
+        CAT[b.dataset.c].on=!CAT[b.dataset.c].on;sw();
+        saveState();
+        sendCmd({action:"SET_CATEGORY",category:b.dataset.c,enabled:CAT[b.dataset.c].on,name:CAT[b.dataset.c].n,domains:CAT[b.dataset.c].d,act:CAT[b.dataset.c].a});
+      }
+    };
+    $("#da").onclick=function(){
+      var v=$("#dm").value.trim().toLowerCase();
+      if(!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v)){$("#de").textContent="Enter a domain like example.com, without http:// or a path.";return}
+      if(black.indexOf(v)>-1||white.indexOf(v)>-1){$("#de").textContent="This domain is already on a list.";return}
+      $("#de").textContent="";var listType=$("#dt").value;
+      (listType==="b"?black:white).push(v);$("#dm").value="";dl();
+      saveState();
+      sendCmd({action:"ADD_DOMAIN",list:listType==="b"?"blacklist":"whitelist",domain:v});
+    };
+    $("#dom").onclick=function(e){
+      var b=e.target.closest("button");if(!b)return;
+      var rem,listType;
+      if(b.dataset.b){rem=black.splice(b.dataset.b,1)[0];listType="blacklist";}
+      else{rem=white.splice(b.dataset.w,1)[0];listType="whitelist";}
+      dl();
+      saveState();
+      sendCmd({action:"REMOVE_DOMAIN",list:listType,domain:rem});
+    }
+  },
+  live:fd
+};
+
+function spBuild(){
+  return'<div class="g"><div class="card s12" style="grid-column:span 12"><div style="display:flex;gap:24px;flex-wrap:wrap">'+
+  '<div><span class="mu">LiFi average latency</span><b class="mono" id="sp-lifi-avg" style="display:block;font-size:22px;color:var(--cy)">-</b></div>'+
+  '<div><span class="mu">RF average latency</span><b class="mono" id="sp-rf-avg" style="display:block;font-size:22px;color:var(--am)">-</b></div>'+
+  '<div><span class="mu">Electromagnetic interference</span><b class="mono" id="sp-emi" style="display:block;font-size:22px">-</b></div></div></div>'+
+  '<div class="card s6"><h2 style="color:var(--cy)">Optical LiFi nodes</h2><div id="sp-ln-list"></div></div>'+
+  '<div class="card s6"><h2 style="color:var(--am)">Legacy RF nodes</h2><div id="sp-rn-list"></div></div></div>';
+}
+function spLive(){
+  var la=$("#sp-lifi-avg");if(!la)return;
+  la.textContent=avg(LN,"lat")==null?"n/a":avg(LN,"lat").toFixed(2)+" ms";
+  $("#sp-rf-avg").textContent=avg(RN,"lat")==null?"n/a":avg(RN,"lat").toFixed(1)+" ms";
+  $("#sp-emi").textContent="LiFi "+(LN.length?"0":"n/a")+" / RF "+(avg(RN,"cg")==null?"n/a (not reported)":Math.round(avg(RN,"cg"))+"%");
+  var lnEl=$("#sp-ln-list");
+  if(lnEl){
+    lnEl.innerHTML=LN.length?LN.map(function(x){
+      return'<div class="nd"><b>'+esc(x.id)+" in "+esc(x.loc||"N/A")+'</b><span>Illumination</span><span class="m">'+esc(x.dim||"n/a")+'</span><span>Modulation</span><span class="m">'+esc(x.mod||"n/a")+'</span><span>Line-of-sight</span><span class="m">'+fx(x.los,1)+'%</span><span>Optical SNR</span><span class="m">'+fx(x.snr,1)+' dB</span><span>EMI score</span><span class="m">0, none</span><span>Latency</span><span class="m">'+fx(x.lat,2)+" ms</span></div>";
+    }).join(""):'<p class="mu">No physical optical LiFi transceivers reported by the gateway.</p>';
+  }
+  var rnEl=$("#sp-rn-list");
+  if(rnEl){
+    rnEl.innerHTML=RN.length?RN.map(function(x){
+      return'<div class="nd"><b>'+esc(x.id)+" on "+esc(x.b)+", channel "+esc(x.ch==null?"n/a":x.ch)+'</b><span>Congestion</span><span class="m" style="color:'+(x.cg>65?"var(--am)":"inherit")+'">'+fx(x.cg,0)+'%</span><span>RSSI</span><span class="m">'+fx(x.rs,0)+' dBm</span><span>Wall penetration</span><span>'+esc(x.w||"n/a")+'</span><span>Latency</span><span class="m">'+fx(x.lat,1)+" ms</span></div>";
+    }).join(""):'<p class="mu">'+(isLiveGateway?"Host is not connected to a Wi-Fi interface (wired or AP mode only).":"Gateway offline. Connect to read live Wi-Fi link metrics.")+"</p>";
+  }
+}
+V.spectrum={build:spBuild,init:function(){},live:spLive};
+
+function render(){var v=V[cur];$("#view").innerHTML=v.build();v.init();v.live();
+[].forEach.call(document.querySelectorAll("#nav a"),function(a){a.classList.toggle("on",a.dataset.v===cur)});$("#ttl").textContent=NAV[cur]}
+function route(){var h=location.hash.slice(1);cur=V[h]?h:"overview";render()}
+addEventListener("hashchange",route);
+function top(){var l=SER[59].l,r=SER[59].r,p=Math.round(l/((l+r)||1)*100);$("#lr").textContent="LiFi "+p+"% / RF "+(100-p)+"%";$("#lrb").style.width=p+"%";$("#thr").textContent=blocked.toLocaleString()}
+function paint(){top();if(cur==="registry")rows();else V[cur].live()}
+
+$("#fc").onclick=function(){$("#dlg").close()};
+$("#rf").onsubmit=function(e){
+  e.preventDefault();
+  if(!isLiveGateway)return;
+  var m=$("#fm").value.trim().toUpperCase().replace(/-/g,":"),a=$("#fa").value.trim(),er=$("#fe");
+  if(!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(m)){er.textContent="Use six hex pairs separated by colons, like 3C:22:FB:10:A4:7E.";return}
+  if(D.some(function(d){return d.mac===m})){er.textContent="This MAC address is already registered.";return}
+  if(!a){er.textContent="Add an alias so admins can recognize the device.";return}
+  var pol=$("#fp").value,g=$("#fg").value,l=pol!=="RF Fallback Allowed",vl={Staff:10,Engineering:20,Guests:30,IoT:40}[g];
+  var newDev={name:a,mac:m,med:l?LF:RF,vlan:vl,pol:pol,grp:g};
+  sendCmd({action:"REGISTER_DEVICE",device:newDev});
+  $("#dlg").close();
+};
+
+$("#btn-conn").onclick=function(){
+  if($("#st-ip")) $("#st-ip").textContent = localClient.ipLabel;
+  if($("#ws-url") && wsUrl) $("#ws-url").value = wsUrl;
+  sampleBrowserNetwork();
+  $("#dlg-conn").showModal();
+};
+$("#cc").onclick=function(){$("#dlg-conn").close()};
+$("#btn-scan-now").onclick=function(){detectLocalIP();sampleBrowserNetwork()};
+$("#btn-reset-data").onclick=function(){
+  localStorage.removeItem(STORE_KEY);
+  location.reload();
+};
+$("#cf").onsubmit=function(e){
+  e.preventDefault();
+  var u=$("#ws-url").value.trim();
+  if(u) connectGateway(u);
+  sampleBrowserNetwork();
+  $("#dlg-conn").close();
+};
+
+detectLocalIP();
+sampleBrowserNetwork();
+route();
+if (wsUrl) {
+  $("#ws-url").value = wsUrl;
+  connectGateway(wsUrl);
+}
+})();
+</script>
+</body>
+</html>
